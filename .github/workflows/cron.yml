@@ -1,0 +1,19 @@
+# Runs the background jobs (reminders, unpaid-hold expiry, payment reconciliation, email retries)
+# every 30 minutes (fits the free 2,000 Actions minutes/month on a private repo). Vercel's free plan only allows a daily cron, so GitHub Actions does the frequent run.
+name: Background jobs
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call /api/cron
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$APP_URL" ] || [ -z "$CRON_SECRET" ]; then echo "APP_URL / CRON_SECRET secrets not set"; exit 0; fi
+          curl --fail-with-body -sS -m 90 -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron"
